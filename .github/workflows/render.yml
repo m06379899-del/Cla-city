@@ -1,0 +1,44 @@
+name: Render Clay City
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Extract project ZIP
+        run: unzip -q clay_city_remotion.zip
+
+      - name: Pin React Three Fiber to React 18-compatible version
+        working-directory: clay_city_remotion
+        run: |
+          node -e "const fs=require('fs'); const p=require('./package.json'); p.dependencies['@react-three/fiber']='^8.18.0'; fs.writeFileSync('package.json', JSON.stringify(p,null,2));"
+
+      - name: Install dependencies
+        working-directory: clay_city_remotion
+        run: npm install
+
+      - name: Render MP4
+        working-directory: clay_city_remotion
+        run: npm run render
+
+      - name: Upload rendered video
+        uses: actions/upload-artifact@v4
+        with:
+          name: clay-city-mp4
+          path: clay_city_remotion/out/clay-city.mp4
+          if-no-files-found: error
+          retention-days: 7
